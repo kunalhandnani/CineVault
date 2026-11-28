@@ -1,0 +1,1 @@
+"""CineVault application package."""

@@ -1,0 +1,44 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# Python tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Runtime data: databases, logs, staging, caches, and user media
+data/*
+!data/.gitkeep
+logs/
+runtime/
+cache/
+staging/
+media/
+Movies/
+Incomplete/
+Unsorted/
+Quarantine/
+*.db
+*.db-shm
+*.db-wal
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
