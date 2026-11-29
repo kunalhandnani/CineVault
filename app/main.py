@@ -1,7 +1,8 @@
-"""Minimal process lifecycle for the CineVault foundation."""
+"""Local CineVault process lifecycle and optional Telegram bot."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -34,7 +35,7 @@ def application_lifespan(settings: Settings) -> Iterator[Database]:
 
 
 def main() -> None:
-    """Run a smoke-check lifecycle; later milestones add server and worker ownership."""
+    """Validate local prerequisites and run the bot when explicitly enabled."""
     settings = get_settings()
     configure_logging()
     with application_lifespan(settings):
@@ -42,6 +43,13 @@ def main() -> None:
             "configuration_validated",
             extra={"context": {"event": "configuration_validated"}},
         )
+        if settings.telegram_enabled:
+            from app.bot.telegram import run_bot
+
+            try:
+                asyncio.run(run_bot(settings))
+            except KeyboardInterrupt:
+                pass
 
 
 if __name__ == "__main__":
