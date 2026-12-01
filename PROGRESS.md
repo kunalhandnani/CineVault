@@ -1,13 +1,37 @@
 # CineVault Progress
 
-- Approved week: 1
-- Current task: W1.5 — diagnose baseline Telegram transfer speed and live failure (user requested 2026-11-29)
+- Approved week: 2 (user explicitly authorized Task 3 on 2026-12-01)
+- Current task: Task 3 / W2.1–W2.5 completed checkpoint; awaiting approval for any next task
 - Last verified commit: not yet created
 
 ## Completed
 
 - [x] W1.1 repository/config/ignore rules/pytest/Ruff foundation
 - [x] Task 2 code checkpoint: Week 1 private bot intake and baseline staging transfer
+
+## Task 3 code checkpoint (2026-12-01)
+
+- User subsequently requested automated and live testing. Added `tests/unit/test_durable_downloads.py` for state transitions, idempotent intake, claims, transfer verification, pause/resume/cancel, flood wait, retry limit, disk full, partial restart and publication crash boundaries. Updated migration test to use a temporary database without reading `.env`.
+- Live attempt by the user failed before the bot could respond: `sqlite3.OperationalError: no such table: publication_journal`. Read-only inspection of the default SQLite database found only `application_metadata` and `alembic_version`, with no revision row. The user confirmed they had not run Alembic commands. Added startup schema validation and `scripts/repair_baseline_revision.py`, which accepts only that exact baseline state and backs up before recording the revision; added two repair tests.
+- Applied the guarded repair to the default `data/cinevault.db`: backup `cinevault-pre-task3-20261201T175045Z-27a9c326.db` was created in ignored `data/`. Upgraded with an explicit default database URL so the agent did not load `.env`. Read-only follow-up confirmed revision `20261201_0002` and all download tables. No job/media/private rows were read. If the user's configured database URL differs from the default, that database still needs separate migration.
+- Latest commands/results: `pytest -q --tb=short -p no:cacheprovider --basetemp D:\CineVault\data\pytest-task3-20261201-i` → 37 passed; `ruff check .` → all checks passed; backup path matches Git ignore rule `*.db`.
+- Live owner-run check completed: the bot replied to `/start`; `/queue` showed a downloading job with measured bytes, speed and ETA; the job reached `completed` at 143,131,673 / 143,131,673 bytes with no error code. The user confirmed the original and published byte lengths and SHA-256 hashes matched. Terminal speed/ETA correctly display as unknown. The agent did not read the private message, credentials, session or media. Live pause/restart/resume was not performed; that behavior has automated fake-adapter coverage.
+- Final Task 3 checkpoint: 37 automated tests passed and Ruff passed after the startup schema check and guarded repair. The default local database is at revision `20261201_0002`. No Task 4 or later-week work was started.
+- Focused testing found a foreign-key flush-order bug in intake and a migration transaction bug: the old Alembic path left the baseline table but rolled back revision rows and subsequent tables. Fixed intake job-before-event flush and committed migration setup/result transactions in `migrations/env.py`. This was verified on a fresh temporary SQLite database; the user's existing database was not migrated or inspected.
+- Commands/results: `pytest -q --tb=short -p no:cacheprovider --basetemp D:\CineVault\data\pytest-task3-20261201-f` → 34 passed; `ruff check .` → all checks passed. Earlier focused/full runs exposed and then resolved FK ordering, migration commit and network error classification failures. No live Telegram run was performed by the agent.
+- User chose to perform the live Telegram step themselves. The exact migration, small-file hash, pause/restart/resume checks are in `README.md`; awaiting their results. No `.env`, session, private message or media was accessed by the agent.
+
+- User authorized Task 3 despite the earlier W1.5 stop gate and requested code only; tests and lint are deferred. The repository still contained the Task 2 transient implementation when work began. The untracked `CineVault/` directory was not accessed or modified.
+- Added `app/domain/downloads.py` for explicit states and transition validation; `app/infrastructure/database/models.py` and `migrations/versions/20261201_0002_download_jobs.py` for jobs, events and publication journal; `app/infrastructure/database/downloads.py` for transactional intake, claims, controls, progress, owner lease and recovery.
+- Added `app/services/durable_downloads.py` for bounded DB-backed scheduling, source re-fetch and identity checks, disk reservation and per-write free-space checks, bounded retries/flood waits, cooperative control, size/SHA-256 verification in a thread, same-volume no-overwrite publication and journal reconciliation.
+- Updated `app/bot/telegram.py` for the durable service and owner-only controls, and `README.md` for migration, commands, recovery and hash limitations. Existing sequential Telethon `download_media` remains the transfer baseline. It does not have a verified offset-resume contract, so partial transfers restart at byte zero. Unknown orphan files are not cleaned automatically.
+- Publication intent and transition to `publishing` commit in one DB transaction. The target is created by an atomic hard link that fails on collision; recovery checks journaled size and SHA-256 before completion. This requires staging and media roots on the same volume with hard-link support.
+- Commands run: read-only `Get-Content`, `rg`, `git status`, and `git diff --stat` for inspection. No test, lint, migration or live bot command was run, per the user's request. No credentials, sessions, private messages or media were opened.
+- Known limitation: Task 2 tests still assert transient staging behavior and need revision during the deferred testing pass. Migration application and crash/retry/control scenarios are unverified. Local SHA-256 confirms stored bytes, not upstream authenticity without a trusted upstream digest.
+
+### Exact next task
+
+- Task 3 is complete. Obtain the user's approval and a new task definition before beginning Task 4 performance work or later-week features.
 
 ## W1.5 diagnostic checkpoint (2026-11-29)
 
