@@ -97,3 +97,43 @@ Telegram's upstream content without a trusted upstream hash. Staging and media
 roots must be on the same volume. Publication creates the destination without
 overwriting an existing file, and startup reconciles the journal against size
 and hash evidence. Disk exhaustion leaves a failed job for manual review.
+
+## Task 4 performance benchmark (owner-run live test)
+
+The benchmark is separate from the durable queue and writes its JSONL records
+only under ignored `data/benchmarks/` by default. First run its network-free
+smoke test from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\benchmark_transfer.py --mode synthetic --runs 3
+```
+
+For a live run, use a self-created or otherwise authorized `.mkv`/`.mp4` that
+you still have locally. Send that exact file to the private bot. The message ID
+is the Telegram **source message ID**, not CineVault's 32-character job ID.
+You can use the 32-character job ID from the bot instead; the script resolves
+its source message locally from the existing database. Stop the CineVault bot with Ctrl+C
+before benchmarking so only one process uses its session. Keep your `.env`
+local. Then run, substituting your own message ID and original file path:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\benchmark_transfer.py --mode telegram --job-id YOUR_32_CHARACTER_JOB_ID --fixture 'C:\path\to\your\original.mp4' --fixture-id authorized-video-v1 --runs 3
+```
+
+The script reads the original once for SHA-256, validates Telegram's file size,
+downloads it three times to temporary files on `STAGING_ROOT`, verifies each
+hash, records safe metrics, and deletes only its own temporary run directory.
+It never publishes media or changes job state. Keep sufficient staging space
+for three copies during the run. The script reports which crypto backend was
+actually active (`telethon-cryptg` or `telethon-python-crypto`); do not relabel
+one as the other. Cryptg is currently optional and installed locally, so the
+first live run will normally be `telethon-cryptg`. A clean no-Cryptg Python
+environment is needed for a fair A/B; do not uninstall packages from the
+running bot environment solely to force a result. Stop on a flood wait and
+honor its delay. Share only the final summary and safe error codes.
+
+For comparison, use the same fixture, PC, network, destination drive and no
+unrelated concurrent downloads. Note time of day and cache effects; repeat
+three times when practical. Compare median and range, not the fastest run.
+See [Task 4 benchmark report](docs/benchmark-report-task4.md) for actual results
+and limitations. No speed improvement or parallel downloader is claimed.

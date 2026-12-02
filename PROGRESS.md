@@ -1,10 +1,24 @@
 # CineVault Progress
 
-- Approved week: 2 (user explicitly authorized Task 3 on 2026-12-01)
-- Current task: Task 3 / W2.1–W2.5 completed checkpoint; awaiting approval for any next task
+- Approved week: 3 (user explicitly authorized Task 4 on 2026-12-01)
+- Current task: Task 4 / Week 3 review checkpoint complete; await approval before Week 4
 - Last verified commit: not yet created
 
 ## Completed
+
+## Task 4 measurement checkpoint (2026-12-01)
+
+- 2026-12-02 final review: user confirmed the original upload and the selected previously published fixture have identical byte lengths and SHA-256 hashes. Combined with the benchmark's 3/3 hash matches to that fixture, the three live outputs match the user's original by hash comparison. The agent did not inspect media or private message contents. Task 4 stops with the sequential durable downloader retained; there is no measured no-Cryptg A/B and no justified parallel prototype. Next task requires explicit user approval for Week 4 or a separately scoped follow-up benchmark. Documentation-only update; no code tests rerun.
+
+- 2026-12-02 owner-run live Telethon/Cryptg benchmark: test ID `ff059061854c42e793d6ea36f3783a2a`, three integrity-verified runs, no error codes. Transfer times 225.670, 227.084 and 266.667 seconds; throughput median 2.159 MiB/s, range 1.838–2.172 MiB/s. The screenshot showed a previously published local file as the fixture, so integrity is against that copy, not independently against the original upload. The earlier original/published hash match was for a different job. No no-Cryptg, Telegram Desktop or parallel measurements exist. Report updated; sequential default retained. No new code change or test run was needed for this documentation-only update.
+- Exact next Task 4 review: if the original upload is available, compare its size and SHA-256 locally with the selected published fixture. A fair Cryptg A/B would require an isolated no-Cryptg environment and comparable repeat runs; otherwise close Task 4 with the baseline retained. Do not start Week 4 without approval.
+
+- Replaced `scripts/benchmark_transfer.py` with isolated synthetic and owner-run Telethon modes. Each run records fixture label, transport/configuration, expected and received byte counts, UTC timestamp, transfer elapsed time and throughput, Python peak allocation, process CPU time, disk free observations, retry/flood-wait/error fields, and SHA-256/length integrity outcome in ignored `data/benchmarks/results.jsonl`. Results remain separate from durable job state. The live mode can resolve a known owner job ID to its Telegram message ID locally; it does not print either ID or fixture paths.
+- Added `tests/unit/test_benchmark_transfer.py` covering verified transfer, hash mismatch, safe error redaction and median/range summary. Added a reproducible owner-run protocol to `README.md` and measured findings/limitations to `docs/benchmark-report-task4.md`.
+- Measured synthetic 16 MiB sequential staging three times after the final record schema: 3/3 hashes matched; median 77.68 MiB/s, range 68.96–102.19 MiB/s; test ID `e9b53abfc1b04dcd95a155f3fb30cb4b`. This is local disk/staging throughput, not Telegram throughput. Cryptg 0.6.1 is installed in the local venv but no live A/B result is available. One earlier owner-run Task 3 Telegram file matched size and SHA-256, without full transfer timing; this is not a repeat-run benchmark.
+- Decision: retain the sequential durable downloader and default configuration unchanged. Do not add a range/parallel feature flag or prototype until the owner-run baseline and optional Cryptg comparison are repeated, verified and show a justified bottleneck. No parallel integrity/interruption tests are applicable because no parallel code was introduced. No fabricated live results.
+- Commands/results: `python scripts/benchmark_transfer.py --mode synthetic --runs 3` → 3 verified runs; `pytest -q --tb=short -p no:cacheprovider --basetemp D:\CineVault\data\pytest-task4-all` → 41 passed; `ruff check .` → all checks passed. The agent did not open `.env`, sessions, private messages, or media and did not run a live Telegram benchmark. The user will perform that step.
+- Exact next task: owner stops the bot and runs the documented live command with an authorized original local fixture and its CineVault job ID, then shares the safe summary. Review integrity, three-run median/range, errors and cache/network notes; compare an isolated no-Cryptg run only if feasible. Keep the baseline unless the evidence supports a safe alternative. Stop at Task 4 review before Week 4.
 
 - [x] W1.1 repository/config/ignore rules/pytest/Ruff foundation
 - [x] Task 2 code checkpoint: Week 1 private bot intake and baseline staging transfer
