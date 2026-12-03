@@ -1,9 +1,15 @@
 # CineVault Progress
 
-- Approved week: 3 (user explicitly authorized Task 4 on 2026-12-01)
-- Current task: Task 4 / Week 3 review checkpoint complete; await approval before Week 4
+- Approved week: 4 (user explicitly authorized Task 5 on 2026-12-02)
+- Current task: Task 5 / Week 4 in progress; schema checkpoint only
 - Last verified commit: not yet created
 
+## Task 5 partial schema checkpoint (2026-12-02)
+
+- Added ORM tables for movies, physical files, streams, watch state, library roots and scan runs in `app/infrastructure/database/models.py`; added migration `migrations/versions/20261202_0003_inventory.py` with path and provider identity uniqueness and relevant indexes. Added migration upgrade/downgrade and constraint checks in `tests/integration/test_migrations.py`.
+- Commands/results: `.venv\Scripts\ruff.exe check .` passed; `.venv\Scripts\pytest.exe -q tests/integration/test_migrations.py tests/unit/test_durable_downloads.py -p no:cacheprovider --basetemp D:\CineVault\data\pytest-task5-schema2` passed 13 tests. Tests used temporary databases; the user's database was not migrated. The first lint run reported three line-length violations, fixed by formatting before the passing check.
+- This is incomplete: no root management, scanner, GuessIt, FFprobe, metadata provider/matching, review/correction service or publication registration has been implemented. The schema alone does not satisfy Task 5 acceptance criteria. No credentials, private messages, sessions or real media were accessed.
+- Exact next task: continue Task 5 by implementing and testing safe root management and scanner reconciliation, then probing, conservative metadata matching/correction and crash-safe publication registration; run full verification and stop for review. Do not begin API/UI work.
 ## Completed
 
 ## Task 4 measurement checkpoint (2026-12-01)
@@ -115,3 +121,4 @@
 
 - Exact task ID and acceptance criteria: continue W1.5 by measuring the restarted live sequential run with `cryptg`; capture the safe exception class if it fails, then verify staged length/hash if it succeeds. Do not implement parallel transfer until the bottleneck and failure are understood.
 - Relevant files: `app/services/intake_transfer.py`, `app/bot/telegram.py`, `scripts/benchmark_transfer.py`, `tests/unit/test_telegram_slice.py`.
+

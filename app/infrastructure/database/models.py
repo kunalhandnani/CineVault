@@ -45,8 +45,13 @@ class DownloadJob(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     __table_args__ = (
         CheckConstraint("expected_bytes > 0 AND bytes_done >= 0 AND attempt >= 0"),
-        Index("uq_download_source_generation", "chat_id", "message_id",
-              "source_generation", unique=True),
+        Index(
+            "uq_download_source_generation",
+            "chat_id",
+            "message_id",
+            "source_generation",
+            unique=True,
+        ),
         Index("ix_download_eligible", "state", "next_eligible_at"),
     )
 
@@ -70,3 +75,95 @@ class PublicationJournal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error_code: Mapped[str | None] = mapped_column(Text)
+
+
+class Movie(Base):
+    __tablename__ = "movies"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tmdb_id: Mapped[int | None] = mapped_column(unique=True)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    year: Mapped[int | None]
+    genres: Mapped[str | None] = mapped_column(Text)
+    overview: Mapped[str | None] = mapped_column(Text)
+    poster: Mapped[str | None] = mapped_column(String(500))
+    rating: Mapped[float | None]
+    metadata_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (Index("ix_movies_title_year", "title", "year"),)
+
+
+class LibraryRoot(Base):
+    __tablename__ = "library_roots"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    path: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_path: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    enabled: Mapped[bool] = mapped_column(default=True, nullable=False)
+    last_successful_scan: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ScanRun(Base):
+    __tablename__ = "scan_runs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    root_id: Mapped[int] = mapped_column(ForeignKey("library_roots.id"), nullable=False)
+    state: Mapped[str] = mapped_column(String(20), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    __table_args__ = (
+        CheckConstraint("state IN ('running', 'completed', 'unavailable', 'failed')"),
+    )
+
+
+class MovieFile(Base):
+    __tablename__ = "movie_files"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    movie_id: Mapped[int | None] = mapped_column(ForeignKey("movies.id"))
+    root_id: Mapped[int] = mapped_column(ForeignKey("library_roots.id"), nullable=False)
+    download_id: Mapped[str | None] = mapped_column(ForeignKey("download_jobs.id"), unique=True)
+    path: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_path: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    original_filename: Mapped[str] = mapped_column(Text, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    mtime_ns: Mapped[int | None] = mapped_column(BigInteger)
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    width: Mapped[int | None]
+    height: Mapped[int | None]
+    duration: Mapped[float | None]
+    video_codec: Mapped[str | None] = mapped_column(String(100))
+    availability: Mapped[str] = mapped_column(String(20), nullable=False)
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    hint_title: Mapped[str | None] = mapped_column(Text)
+    hint_year: Mapped[int | None]
+    hint_edition: Mapped[str | None] = mapped_column(Text)
+    hint_quality: Mapped[str | None] = mapped_column(Text)
+    match_state: Mapped[str] = mapped_column(String(20), nullable=False, default="unmatched")
+    manual_override: Mapped[bool] = mapped_column(default=False, nullable=False)
+    probe_error: Mapped[str | None] = mapped_column(String(50))
+    __table_args__ = (
+        CheckConstraint("size_bytes >= 0"),
+        CheckConstraint("availability IN ('present', 'missing', 'unavailable')"),
+        CheckConstraint("match_state IN ('unmatched', 'review', 'matched')"),
+        Index("ix_movie_files_movie_id", "movie_id"),
+        Index("ix_movie_files_availability", "availability"),
+    )
+
+
+class MediaStream(Base):
+    __tablename__ = "media_streams"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    file_id: Mapped[int] = mapped_column(
+        ForeignKey("movie_files.id", ondelete="CASCADE"), nullable=False
+    )
+    stream_index: Mapped[int] = mapped_column(nullable=False)
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    codec: Mapped[str | None] = mapped_column(String(100))
+    language: Mapped[str | None] = mapped_column(String(40))
+    __table_args__ = (Index("uq_media_stream_file_index", "file_id", "stream_index", unique=True),)
+
+
+class WatchState(Base):
+    __tablename__ = "watch_state"
+    movie_id: Mapped[int] = mapped_column(ForeignKey("movies.id"), primary_key=True)
+    watched: Mapped[bool] = mapped_column(default=False, nullable=False)
+    favourite: Mapped[bool] = mapped_column(default=False, nullable=False)
+    watchlist: Mapped[bool] = mapped_column(default=False, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
